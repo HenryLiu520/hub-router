@@ -3429,9 +3429,10 @@
 
     // Live Backend Service Health Status (polled every 30s when unlocked)
     function refreshStatus() {
-      fetch('/status.json', { cache: 'no-store' })
-        .then(r => r.json())
+      apiFetch('/api/hub/svc-status')
+        .then(r => r.ok ? r.json() : null)
         .then(data => {
+          if (!data) return;
           let up = 0, total = 0;
           document.querySelectorAll('[data-svc]').forEach(dot => {
             const k = dot.dataset.svc;
