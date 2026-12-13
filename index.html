@@ -3224,7 +3224,9 @@
             hubAuthed = !!data.authed;
             renderHubGate();
           })
-          .catch(() => {});
+          .catch((err) => {
+            toast((lang === 'en' ? 'Backend unreachable: ' : '连接后端失败：') + (err && err.message ? err.message : 'network'));
+          });
       });
     }
     bindLockForm('lock-form', 'lock-pw');
