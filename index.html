@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>My Hub</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e293b'/%3E%3Cstop offset='100%25' stop-color='%230f172a'/%3E%3C/linearGradient%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%23818cf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M16 16L16 8.5M16 16L9.5 21M16 16L22.5 21' stroke='url(%23a)' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='3.6' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='8.2' r='2.3' fill='%2338bdf8'/%3E%3Ccircle cx='9.3' cy='21.2' r='2.3' fill='%23818cf8'/%3E%3Ccircle cx='22.7' cy='21.2' r='2.3' fill='%234ade80'/%3E%3C/svg%3E" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 20% 20%, #1e293b 0%, #0b0e14 65%);
+      color: #f5f5f7;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      padding: 24px;
+    }
+    .card {
+      width: 100%; max-width: 340px;
+      padding: 28px 24px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      text-align: center;
+    }
+    .spin {
+      width: 26px; height: 26px; margin: 0 auto 14px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.18);
+      border-top-color: #38bdf8;
+      animation: rot 0.75s linear infinite;
+    }
+    @keyframes rot { to { transform: rotate(360deg); } }
+    h1 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    .sub { font-size: 12.5px; color: rgba(245, 245, 247, 0.65); }
+    .links {
+      margin-top: 18px;
+      display: flex; gap: 8px; justify-content: center;
+    }
+    .links a {
+      flex: 1; text-decoration: none;
+      font-size: 12.5px; font-weight: 500;
+      color: #f5f5f7;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 10px; border-radius: 10px;
+      transition: background 0.15s ease;
+    }
+    .links a:hover { background: rgba(255, 255, 255, 0.20); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="spin" id="spin"></div>
+    <h1>My Hub</h1>
+    <div class="sub" id="status">正在测速并选择最快节点…</div>
+    <div class="links">
+      <a id="lnk-dl" href="https://port.mouran.top:888/">🌊 大连节点</a>
+      <a id="lnk-jp" href="https://hub.jp.mouran.top:8443/">🏯 大阪节点</a>
+    </div>
+  </div>
+  <script>
+    const DL_BASE = 'https://port.mouran.top:888';
+    const savedP2 = localStorage.getItem('myhub-osaka-p2') || '8443';
+    const JP_BASE_INIT = `https://hub.jp.mouran.top:${savedP2}`;
+    document.getElementById('lnk-jp').href = JP_BASE_INIT + '/';
+
+    let redirected = false;
+    function go(base, label) {
+      if (redirected) return;
+      redirected = true;
+      document.getElementById('status').textContent = `已选择 ${label}，正在进入…`;
+      window.location.replace(base + '/');
+    }
+
+    function probe(base, label) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 4500);
+      return fetch(base + '/api/hub/ping', { cache: 'no-store', signal: ctrl.signal })
+        .then(r => r.ok ? r.json() : Promise.reject())
+        .then(d => {
+          clearTimeout(timer);
+          if (!d || !d.ok) throw new Error('bad');
+          if (d.p2 && /^\d+$/.test(String(d.p2))) {
+            localStorage.setItem('myhub-osaka-p2', String(d.p2));
+            document.getElementById('lnk-jp').href = `https://hub.jp.mouran.top:${d.p2}/`;
+          }
+          go(base, label);
+          return base;
+        })
+        .catch(() => { clearTimeout(timer); return null; });
+    }
+
+    const candidates = [
+      probe(DL_BASE, '🌊 大连节点'),
+      probe(JP_BASE_INIT, '🏯 大阪节点')
+    ];
+    if (savedP2 !== '8443') {
+      candidates.push(probe('https://hub.jp.mouran.top:8443', '🏯 大阪节点'));
+    }
+
+    Promise.all(candidates).then(() => {
+      if (!redirected) {
+        document.getElementById('spin').style.display = 'none';
+        document.getElementById('status').textContent = '自动测速超时，请手动选择节点';
+      }
+    });
+  </script>
+</body>
+</html>
