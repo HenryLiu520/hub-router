@@ -58,14 +58,14 @@
     <h1>My Hub</h1>
     <div class="sub" id="status">正在测速并选择最快节点…</div>
     <div class="links">
-      <a id="lnk-dl" href="https://port.mouran.top:888/">🌊 大连节点</a>
-      <a id="lnk-jp" href="https://hub.jp.mouran.top:8443/">🏯 大阪节点</a>
+      <a id="lnk-dl" href="https://port.cn.mouran.top:888/">🌊 大连节点</a>
+      <a id="lnk-jp" href="https://port.jp.mouran.top:8443/">🏯 大阪节点</a>
     </div>
   </div>
   <script>
-    const DL_BASE = 'https://port.mouran.top:888';
+    const DL_BASE = 'https://port.cn.mouran.top:888';
     const savedP2 = localStorage.getItem('myhub-osaka-p2') || '8443';
-    const JP_BASE_INIT = `https://hub.jp.mouran.top:${savedP2}`;
+    const JP_BASE_INIT = `https://port.jp.mouran.top:${savedP2}`;
     document.getElementById('lnk-jp').href = JP_BASE_INIT + '/';
 
     let redirected = false;
@@ -86,7 +86,7 @@
           if (!d || !d.ok) throw new Error('bad');
           if (d.p2 && /^\d+$/.test(String(d.p2))) {
             localStorage.setItem('myhub-osaka-p2', String(d.p2));
-            document.getElementById('lnk-jp').href = `https://hub.jp.mouran.top:${d.p2}/`;
+            document.getElementById('lnk-jp').href = `https://port.jp.mouran.top:${d.p2}/`;
           }
           go(base, label);
           return base;
@@ -99,7 +99,7 @@
       probe(JP_BASE_INIT, '🏯 大阪节点')
     ];
     if (savedP2 !== '8443') {
-      candidates.push(probe('https://hub.jp.mouran.top:8443', '🏯 大阪节点'));
+      candidates.push(probe('https://port.jp.mouran.top:8443', '🏯 大阪节点'));
     }
 
     Promise.all(candidates).then(() => {
